@@ -1,0 +1,49 @@
+// Les types échangés entre le serveur et l'interface. Montants en centimes.
+import type { AccountKind, Check } from './ledger.ts';
+
+export interface Entry {
+  id: string; account: string; accountLabel: string; kind: AccountKind; date: string; label: string;
+  debit: number; credit: number; counterparty: string; source: string | null; opening: boolean;
+}
+
+export interface ImportResult {
+  id: string; at: string; fileName: string; from: string; to: string; replaced: { from: string; to: string };
+  entries: number; added: number; removed: number; unchanged: boolean; partial: boolean; checks: Check[];
+  by: 'interface' | 'qg';
+}
+
+export interface Line { key: string; label: string; amount: number; count: number; color?: string; date?: string; detail?: Line[] }
+
+export interface Month {
+  month: string; // AAAA-MM
+  recettes: number; autresProduits: number; charges: number; urssaf: number; prelevements: number;
+  /** entrées et sorties d'argent sur la banque pro (hors à-nouveaux) */
+  bankIn: number; bankOut: number;
+  /** solde de la banque à la fin du mois */
+  bank: number;
+  /** recettes par source (id → centimes) */
+  sources: Record<string, number>;
+}
+
+export interface Summary {
+  year: string; years: string[]; from: string | null; to: string | null;
+  lastImport: ImportResult | null;
+  totals: {
+    recettes: number; autresProduits: number; charges: number; urssaf: number; prelevements: number;
+    /** résultat = recettes + autres produits − charges − URSSAF */
+    resultat: number;
+    bank: number; bankOpening: number;
+    /** compte de l'exploitant (108000) : ce qu'Aymeric a apporté de sa poche (débit) moins ce qu'il a repris */
+    exploitant: number;
+    /** part des cotisations URSSAF sur les recettes (en %) */
+    urssafRate: number;
+  };
+  sources: Line[];
+  charges: Line[];
+  urssaf: Line[];
+  prelevements: Line[];
+  autresProduits: Line[];
+  months: Month[];
+  /** comptes du grand livre : sommes en base comparées aux « Totaux du poste » du dernier import */
+  checks: Check[];
+}

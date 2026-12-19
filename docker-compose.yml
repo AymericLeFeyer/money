@@ -1,0 +1,25 @@
+# Stack Dockhand : un seul service, un volume pour la base SQLite (les écritures importées du grand livre d'Indy).
+# Le grand livre contient des données financières : il ne vit QUE dans ce volume, jamais dans le dépôt.
+# Pas d'authentification pour l'interface : l'accès passe par Pangolin (money.lefeyer.fr) ou le réseau local.
+# Seules les routes /api/agent/* (le moteur du QG et le Comptable) sont ouvertes sans Pangolin : jeton MONEY_TOKEN.
+# L'image est construite par la CI (.github/workflows/release.yml) et publiée sur GHCR.
+
+services:
+  money:
+    image: ghcr.io/aymericlefeyer/money:${TAG:-latest}
+    container_name: money
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      # Adresse publique : origine autorisée pour les écritures depuis l'interface.
+      PUBLIC_URL: ${PUBLIC_URL:-https://money.lefeyer.fr}
+      # Jeton du QG (24 caractères au moins) ; absent, les routes /api/agent/* répondent 503.
+      MONEY_TOKEN: ${MONEY_TOKEN:-}
+    volumes:
+      - money-data:/app/data
+    ports:
+      - '${WEB_PORT:-3310}:3000'
+
+volumes:
+  money-data:
+    name: money-data

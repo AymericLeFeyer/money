@@ -1,0 +1,11 @@
+data/
+node_modules/
+dist/
+.DS_Store
+coverage/
+.claude/
+.env
+
+# jamais de données financières dans le dépôt
+*.csv
+*.db

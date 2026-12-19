@@ -1,0 +1,27 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Entry, ImportResult, Summary } from '@shared/types';
+import { api } from './api';
+
+export const useSummary = (year: string | null) =>
+  useQuery({ queryKey: ['summary', year], queryFn: () => api<Summary>(`/api/summary${year ? `?year=${year}` : ''}`) });
+export const useEntries = (year: string | null, account: string, q: string) =>
+  useQuery({
+    queryKey: ['entries', year, account, q],
+    queryFn: () => api<Entry[]>(`/api/entries?${new URLSearchParams({ ...(year ? { year } : {}), ...(account ? { account } : {}), ...(q ? { q } : {}) })}`),
+  });
+export const useImports = () => useQuery({ queryKey: ['imports'], queryFn: () => api<ImportResult[]>('/api/imports') });
+
+export function useImport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: { fileName: string; content: string }) => api<ImportResult>('/api/import', 'POST', b),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
+/** Lit un fichier déposé : UTF-8, ou Windows-1252 si des caractères ne passent pas (export Excel). */
+export async function readCsv(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const utf8 = new TextDecoder('utf-8').decode(buf);
+  return utf8.includes('�') ? new TextDecoder('windows-1252').decode(buf) : utf8;
+}
