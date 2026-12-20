@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Empty, Notice, PageHeader, Panel, Stat } from 'vibe-design';
 import { useSummary } from '@/lib/queries';
 import { useYear } from '@/lib/year';
-import { ageDays, eur, eur0, frDate } from '@/lib/format';
+import { ageDays, eur, eur0, frDate, monthShort } from '@/lib/format';
 import { Breakdown } from '@/components/Breakdown';
 import { MonthlyChart } from '@/components/MonthlyChart';
 import { ImportZone } from '@/components/ImportZone';
@@ -26,6 +26,7 @@ export function Synthese() {
   const t = s.totals;
   const age = ageDays(s.lastImport.at);
   const ko = s.checks.filter((c) => !c.ok);
+  const avg = s.recentAverage;
   return (
     <div className="flex flex-col gap-5">
       <PageHeader kicker={`Grand livre d’Indy${s.to ? ` · écritures jusqu’au ${frDate(s.to)}` : ''}`} title={`Synthèse ${s.year}`}
@@ -34,8 +35,10 @@ export function Synthese() {
       {age > 7 && <Notice tone="warn" action={<Link to="/import" className="btn">Importer</Link>}>Dernier import il y a {age} jours : exporte le grand livre d’Indy et dépose-le dans Money.</Notice>}
       {ko.length > 0 && <Notice tone="warn" action={<Link to="/import" className="btn">Voir</Link>}>Écart avec les totaux d’Indy sur {ko.map((c) => c.label).join(', ')}.</Notice>}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
         <Stat label="Recettes" value={eur0(t.recettes)} color="#06d6a0" sub={`${s.sources.reduce((n, l) => n + l.count, 0)} encaissements`} />
+        <Stat label="Par mois" value={eur0(avg.monthly)} color="#06d6a0"
+          sub={`moyenne ${monthShort(avg.from)} – ${monthShort(avg.to)}${avg.from.slice(0, 4) !== avg.to.slice(0, 4) ? ` ${avg.to.slice(0, 4)}` : ''}`} />
         <Stat label="Dépenses" value={eur0(t.charges)} color="#8d99ae" sub="frais, loyers, abonnements…" />
         <Stat label="URSSAF" value={eur0(t.urssaf)} color="#e9c46a" sub={`${String(t.urssafRate).replace('.', ',')} % des recettes`} />
         <Stat label="Résultat" value={eur0(t.resultat)} color="var(--hud)" sub={`dont ${eur0(t.autresProduits)} de produits reçus`} />

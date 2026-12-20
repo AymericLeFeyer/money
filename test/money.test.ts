@@ -5,6 +5,7 @@ import { createServer } from '../server/app.ts';
 import { checkLedger, cents, parseLedger, sourceOf, urssafLabel } from '../shared/ledger.ts';
 import type { AnnotatedEntry, Entry, ImportResult, Summary } from '../shared/types.ts';
 import { LEDGER_2030 } from './fixture.ts';
+import { lastFullMonths, recentAverage, summary } from '../server/summary.ts';
 
 process.env.MONEY_TOKEN = 'jeton-de-test-assez-long-pour-passer';
 process.env.MONEY_READ_TOKEN = 'jeton-lecture-seule-assez-long-aussi';
@@ -62,6 +63,37 @@ test('import, synthèse juste, réimport sans doublon', async () => {
   assert.equal(s.months.at(-1)!.bank, 164561);
   assert.ok(s.checks.length === 7 && s.checks.every((c) => c.ok));
   assert.equal(s.urssaf[0]!.label, 'Cotisations de déc. 2029');
+});
+
+test('par mois sur les 3 derniers mois complets : recettes seules, mois en cours exclu', async () => {
+  await call('POST', '/api/import', { fileName: 'grand-livre_2030.csv', content: LEDGER_2030 });
+  // janv. 1 200,50 · févr. 80 + 80 + 45,10 · mars 500 ; le robot reçu (710) ne compte pas
+  assert.deepEqual(lastFullMonths('2030', new Date(2030, 3, 15)), ['2030-01', '2030-02', '2030-03']);
+  assert.deepEqual(recentAverage('2030', new Date(2030, 3, 15)), { from: '2030-01', to: '2030-03', months: 3, total: 190560, monthly: 63520 });
+  // mi-mars : mars en cours exclu, la fenêtre déborde sur déc. 2029 (vide)
+  assert.deepEqual(recentAverage('2030', new Date(2030, 2, 10)), { from: '2029-12', to: '2030-02', months: 3, total: 140560, monthly: 46853 });
+  // en janvier : oct.–déc. de l'année d'avant
+  assert.deepEqual(lastFullMonths('2030', new Date(2030, 0, 5)), ['2029-10', '2029-11', '2029-12']);
+  // une année passée : ses 3 derniers mois
+  assert.deepEqual(lastFullMonths('2030', new Date(2031, 5, 1)), ['2030-10', '2030-11', '2030-12']);
+  assert.equal(summary('2030', new Date(2030, 3, 1)).recentAverage.monthly, 63520);
+});
+
+test('par mois : bornes de mois (décembre, 31 janvier, 1er du mois)', () => {
+  // en décembre, l'année en cours : janvier à novembre possibles, décembre exclu
+  assert.deepEqual(lastFullMonths('2030', new Date(2030, 11, 20)), ['2030-09', '2030-10', '2030-11']);
+  // le 31 décembre à 23 h 59 reste décembre (exclu) ; le 1er janvier bascule sur l'année d'avant
+  assert.deepEqual(lastFullMonths('2030', new Date(2030, 11, 31, 23, 59)), ['2030-09', '2030-10', '2030-11']);
+  assert.deepEqual(lastFullMonths('2030', new Date(2030, 0, 1)), ['2029-10', '2029-11', '2029-12']);
+  // février : la fenêtre enjambe l'année (nov., déc., janv.)
+  assert.deepEqual(lastFullMonths('2030', new Date(2030, 1, 1)), ['2029-11', '2029-12', '2030-01']);
+  // le 31 d'un mois à 30 jours : « -31 » en borne haute ne déborde pas sur le mois suivant (comparaison de textes)
+  assert.equal(recentAverage('2030', new Date(2030, 4, 31)).to, '2030-04');
+});
+
+// une année future (fixture datée de 2030) : ses 3 derniers mois aussi, pas ceux d'aujourd'hui
+test('par mois : année future = fenêtre de cette année-là', () => {
+  assert.deepEqual(lastFullMonths('2040', new Date(2030, 5, 1)), ['2040-10', '2040-11', '2040-12']);
 });
 
 test('Indy fait foi : une écriture retirée du nouvel export disparaît', async () => {

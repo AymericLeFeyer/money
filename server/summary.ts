@@ -22,7 +22,34 @@ function group(xs: Entry[], key: (e: Entry) => string, label: (e: Entry) => stri
 const each = (xs: Entry[], amount: (e: Entry) => number, label: (s: string) => string): Line[] =>
   xs.map((e) => ({ key: e.id, label: label(e.label), amount: amount(e), count: 1, date: e.date }));
 
-export function summary(year?: string): Summary {
+/**
+ * Les 3 derniers mois civils complets, mois en cours exclu (AAAA-MM). Pour une autre année que l'année en cours : ses 3 derniers mois.
+ * La fenêtre peut chevaucher deux années (en janvier : oct.–déc. de l'année d'avant).
+ */
+export function lastFullMonths(year: string, today = new Date(), n = 3): string[] {
+  const y = Number(year);
+  const cur = today.getFullYear();
+  // dernier mois complet : le mois d'avant le mois en cours pour l'année en cours, sinon décembre de l'année affichée
+  let yy = y, mm = y === cur ? today.getMonth() : 12; // getMonth() : 0 = janvier, donc « mois d'avant » en 1-12
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) {
+    if (mm === 0) { yy--; mm = 12; }
+    out.unshift(`${yy}-${String(mm).padStart(2, '0')}`);
+    mm--;
+  }
+  return out;
+}
+
+/** Argent gagné par mois en moyenne : recettes encaissées (hors à-nouveaux et produits reçus) des 3 derniers mois complets, divisées par 3. */
+export function recentAverage(year: string, today = new Date()): Summary['recentAverage'] {
+  const months = lastFullMonths(year, today);
+  const from = months[0]!, to = months.at(-1)!;
+  const xs = listEntries({ from: `${from}-01`, to: `${to}-31` }).filter((e) => e.kind === 'recette' && !e.opening);
+  const total = sum(xs, credit);
+  return { from, to, months: months.length, total, monthly: Math.round(total / months.length) };
+}
+
+export function summary(year?: string, today = new Date()): Summary {
   const ys = listYears();
   const y = year && /^\d{4}$/.test(year) ? year : ys[0] ?? String(new Date().getFullYear());
   const all = listEntries({ from: `${y}-01-01`, to: `${y}-12-31` });
@@ -74,7 +101,7 @@ export function summary(year?: string): Summary {
   return {
     year: y, years: ys.length ? ys : [y], from: all[0]?.date ?? null, to: last || null, lastImport: lastImport(),
     totals: t, sources, charges: chargeLines, autresProduits: autresLines,
-    urssaf: each(urssaf, debit, urssafLabel), prelevements: each(prelev, debit, prelevementLabel), months, aRelier: { count: toLink.length, amount: sum(toLink, (e) => Math.abs(e.debit - e.credit)) }, checks: checks(y),
+    urssaf: each(urssaf, debit, urssafLabel), prelevements: each(prelev, debit, prelevementLabel), months, recentAverage: recentAverage(y, today), aRelier: { count: toLink.length, amount: sum(toLink, (e) => Math.abs(e.debit - e.credit)) }, checks: checks(y),
   };
 }
 

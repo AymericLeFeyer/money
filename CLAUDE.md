@@ -7,7 +7,7 @@ Synthèse de la compta d’AyLabs à partir du **grand livre exporté d’Indy**
 - `shared/ledger.ts` : lecture du CSV (blocs par compte, « Totaux du poste », « Totaux du grand livre »), montants en centimes, classement (rôle d’un compte par préfixe, source d’une recette et tiers par libellé).
 - `server/db.ts` `importLedger` : remplace les écritures de la période couverte (année entière si le fichier part des à-nouveaux du 1er janvier, sinon de la 1re à la dernière date). Id d’écriture = hash (compte, date, libellé, montants, rang parmi les jumelles) → réimport idempotent.
 - `server/routes.ts` : un fichier dont les sommes ne collent pas aux totaux d’Indy est refusé (422) sans rien toucher.
-- `server/summary.ts` : la synthèse d’une année + le contrôle (sommes en base contre « Totaux du poste » du dernier import).
+- `server/summary.ts` : la synthèse d’une année + le contrôle (sommes en base contre « Totaux du poste » du dernier import). `recentAverage` (tuile « Par mois ») : recettes 706 hors à-nouveaux des 3 derniers mois civils complets ÷ 3, mois en cours exclu ; pour une autre année que l’année en cours, ses 3 derniers mois.
 
 ## QG
 Routes `/api/agent/*` (jeton `MONEY_TOKEN`, 24 caractères au moins) : le moteur du QG (Mac) y envoie le dernier export déposé dans `~/Documents/Indy`, le Comptable lit `/api/agent/summary`. Onglet **Bilan** : l'Analyste écrit le bilan de l'année par `PUT /api/agent/bilan` (schéma `BILAN` de `server/routes.ts` : titre, résumé, jauge en euros, kpis, sections à puces avec ton), table `bilans` (une ligne par année, contenu jamais dans le dépôt), lu par `GET /api/bilan`. Seules ces routes passent Pangolin sans connexion.

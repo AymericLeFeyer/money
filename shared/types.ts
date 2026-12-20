@@ -49,6 +49,8 @@ export interface Summary {
   prelevements: Line[];
   autresProduits: Line[];
   months: Month[];
+  /** argent gagné par mois en moyenne : recettes des 3 derniers mois civils complets (mois en cours exclu) ÷ 3, mois AAAA-MM */
+  recentAverage: { from: string; to: string; months: number; total: number; monthly: number };
   /** écritures de l'année (hors à-nouveaux) marquées « à relier » : nombre et montant */
   aRelier: { count: number; amount: number };
   /** comptes du grand livre : sommes en base comparées aux « Totaux du poste » du dernier import */
