@@ -1,14 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Entry, ImportResult, Summary } from '@shared/types';
+import type { AnnotatedEntry, Annotation, ImportResult, Summary } from '@shared/types';
 import { api } from './api';
 
 export const useSummary = (year: string | null) =>
   useQuery({ queryKey: ['summary', year], queryFn: () => api<Summary>(`/api/summary${year ? `?year=${year}` : ''}`) });
-export const useEntries = (year: string | null, account: string, q: string) =>
+export const useEntries = (year: string | null, account: string, q: string, relier = false) =>
   useQuery({
-    queryKey: ['entries', year, account, q],
-    queryFn: () => api<Entry[]>(`/api/entries?${new URLSearchParams({ ...(year ? { year } : {}), ...(account ? { account } : {}), ...(q ? { q } : {}) })}`),
+    queryKey: ['entries', year, account, q, relier],
+    queryFn: () => api<AnnotatedEntry[]>(`/api/entries?${new URLSearchParams({ ...(year ? { year } : {}), ...(account ? { account } : {}), ...(q ? { q } : {}), ...(relier ? { relier: '1' } : {}) })}`),
   });
+
+/** Marque ou démarque une écriture « à relier », avec une note. */
+export function useAnnotate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...b }: { id: string; toLink: boolean; note: string }) =>
+      api<{ id: string; annotation: Annotation | null }>(`/api/entries/${id}/annotation`, 'PUT', b),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['entries'] }); qc.invalidateQueries({ queryKey: ['summary'] }); },
+  });
+}
 export const useImports = () => useQuery({ queryKey: ['imports'], queryFn: () => api<ImportResult[]>('/api/imports') });
 
 export function useImport() {

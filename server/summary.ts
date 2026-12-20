@@ -1,5 +1,5 @@
 // La synthèse d'une année : ce que montre l'accueil et ce que lit le Comptable du QG. Tout est recalculé depuis les écritures.
-import { listEntries, listImports, years as listYears, lastImport } from './db.ts';
+import { annotations, listEntries, listImports, years as listYears, lastImport } from './db.ts';
 import { ALL_SOURCES, prelevementLabel, urssafLabel } from '../shared/ledger.ts';
 import type { Check } from '../shared/ledger.ts';
 import type { Entry, Line, Month, Summary } from '../shared/types.ts';
@@ -67,10 +67,14 @@ export function summary(year?: string): Summary {
     });
   }
 
+  const notes = annotations();
+  // toutes les écritures marquées de l'année (dépense, ligne de banque…), comme le filtre « à relier »
+  const toLink = all.filter((e) => !e.opening && notes.get(e.id)?.toLink);
+
   return {
     year: y, years: ys.length ? ys : [y], from: all[0]?.date ?? null, to: last || null, lastImport: lastImport(),
     totals: t, sources, charges: chargeLines, autresProduits: autresLines,
-    urssaf: each(urssaf, debit, urssafLabel), prelevements: each(prelev, debit, prelevementLabel), months, checks: checks(y),
+    urssaf: each(urssaf, debit, urssafLabel), prelevements: each(prelev, debit, prelevementLabel), months, aRelier: { count: toLink.length, amount: sum(toLink, (e) => Math.abs(e.debit - e.credit)) }, checks: checks(y),
   };
 }
 

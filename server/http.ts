@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { z } from 'zod';
-import { moneyToken } from './config.ts';
+import { moneyReadToken, moneyToken } from './config.ts';
 
 export class HttpError extends Error {
   status: number;
@@ -66,12 +66,19 @@ const digest = (s: string) => crypto.createHash('sha256').update(s).digest();
 
 /**
  * Routes du QG (moteur, Comptable) : `Authorization: Bearer <MONEY_TOKEN>`, comparé à temps constant (empreintes de même longueur).
- * Sans jeton configuré (ou trop court), 503 : ces routes restent fermées.
+ * `MONEY_READ_TOKEN` (Creator Studio) ne vaut qu'en lecture : GET seulement, 403 sur une écriture (import, bilan, annotation).
+ * Sans aucun jeton configuré (ou trop court), 503 : ces routes restent fermées.
  */
-export function checkAgent(headers: IncomingHttpHeaders): void {
-  const token = moneyToken();
-  if (!token) throw new HttpError(503, 'Routes du QG fermées : MONEY_TOKEN absent ou trop court (24 caractères au moins)');
+export function checkAgent(headers: IncomingHttpHeaders, method = 'GET'): void {
+  const token = moneyToken(), read = moneyReadToken();
+  if (!token && !read) throw new HttpError(503, 'Routes du QG fermées : MONEY_TOKEN absent ou trop court (24 caractères au moins)');
   const m = /^Bearer\s+(.+)$/i.exec(headers.authorization ?? '');
   const given = m?.[1]?.trim() ?? '';
-  if (!given || !crypto.timingSafeEqual(digest(given), digest(token))) throw new HttpError(401, 'Jeton du QG manquant ou invalide');
+  const same = (t: string | null) => !!t && !!given && crypto.timingSafeEqual(digest(given), digest(t));
+  if (same(token)) return;
+  if (same(read)) {
+    if (method === 'GET' || method === 'HEAD') return;
+    throw new HttpError(403, 'Jeton de lecture seule : import et écritures refusés');
+  }
+  throw new HttpError(401, 'Jeton du QG manquant ou invalide');
 }

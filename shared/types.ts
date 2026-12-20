@@ -6,6 +6,11 @@ export interface Entry {
   debit: number; credit: number; counterparty: string; source: string | null; opening: boolean;
 }
 
+/** Annotation d'Aymeric sur une écriture, gardée d'un import à l'autre (id d'écriture stable). */
+export interface Annotation { toLink: boolean; note: string; at: string }
+/** Une écriture vue par l'interface : avec son annotation. */
+export type AnnotatedEntry = Entry & { annotation: Annotation | null };
+
 export interface ImportResult {
   id: string; at: string; fileName: string; from: string; to: string; replaced: { from: string; to: string };
   entries: number; added: number; removed: number; unchanged: boolean; partial: boolean; checks: Check[];
@@ -44,6 +49,8 @@ export interface Summary {
   prelevements: Line[];
   autresProduits: Line[];
   months: Month[];
+  /** écritures de l'année (hors à-nouveaux) marquées « à relier » : nombre et montant */
+  aRelier: { count: number; amount: number };
   /** comptes du grand livre : sommes en base comparées aux « Totaux du poste » du dernier import */
   checks: Check[];
 }

@@ -33,9 +33,13 @@ Les données ne vivent que dans la base SQLite du volume `money-data` : **aucun 
 | Route | Rôle |
 |---|---|
 | `GET /api/summary?year=` | la synthèse d’une année |
-| `GET /api/entries?year=&account=&q=` | les écritures |
+| `GET /api/entries?year=&account=&q=&relier=1` | les écritures, avec leur annotation (`relier=1` : seulement celles « à relier ») |
+| `PUT /api/entries/:id/annotation {toLink, note}` | marquer ou démarquer une écriture « à relier », avec une note |
 | `GET /api/imports` · `POST /api/import {fileName, content}` | historique, import depuis l’interface |
 | `POST /api/agent/import` · `GET /api/agent/summary` · `GET /api/agent/entries` | les mêmes pour le QG, jeton `Authorization: Bearer $MONEY_TOKEN` |
+| `GET /api/agent/a-relier?year=` · `PUT /api/agent/entries/:id/annotation` | les écritures « à relier » et leur note ; marquer depuis le QG |
+
+`MONEY_READ_TOKEN` (24 caractères au moins) : jeton de **lecture seule** pour Creator Studio, accepté sur les `GET /api/agent/*`, refusé (403) sur l’import et toute écriture ; il doit différer de `MONEY_TOKEN` (égal, il vaudrait le jeton complet). `GET /api/agent/entries` garde sa forme (sans annotations) : Creator Studio la lit.
 
 ## Lancer
 

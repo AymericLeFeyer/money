@@ -21,5 +21,13 @@ export const moneyToken = (): string | null => {
   const t = process.env.MONEY_TOKEN?.trim() ?? '';
   return t.length >= TOKEN_MIN ? t : null;
 };
+/**
+ * Jeton de lecture seule (Creator Studio) : accepté sur les GET /api/agent/*, refusé (403) sur toute écriture,
+ * import compris. Absent ou trop court, il n'ouvre rien.
+ */
+export const moneyReadToken = (): string | null => {
+  const t = process.env.MONEY_READ_TOKEN?.trim() ?? '';
+  return t.length >= TOKEN_MIN ? t : null;
+};
 
 if (DB_FILE !== ':memory:') fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });

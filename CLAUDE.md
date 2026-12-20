@@ -11,6 +11,8 @@ Synthèse de la compta d’AyLabs à partir du **grand livre exporté d’Indy**
 
 ## QG
 Routes `/api/agent/*` (jeton `MONEY_TOKEN`, 24 caractères au moins) : le moteur du QG (Mac) y envoie le dernier export déposé dans `~/Documents/Indy`, le Comptable lit `/api/agent/summary`. Onglet **Bilan** : l'Analyste écrit le bilan de l'année par `PUT /api/agent/bilan` (schéma `BILAN` de `server/routes.ts` : titre, résumé, jauge en euros, kpis, sections à puces avec ton), table `bilans` (une ligne par année, contenu jamais dans le dépôt), lu par `GET /api/bilan`. Seules ces routes passent Pangolin sans connexion.
+- **Creator Studio** lit `GET /api/agent/entries?from&to` (garde les `kind: 'recette'` hors à-nouveaux) avec `MONEY_READ_TOKEN` : jeton de lecture seule, accepté sur les GET `/api/agent/*`, 403 sur l'import et toute écriture (`checkAgent` de `server/http.ts`). **Ne pas changer la forme de cette réponse** (pas d'annotations dedans).
+- **« À relier »** : dépense orpheline ou d'origine incomprise. Table `annotations` (id d'écriture → `to_link`, note), que l'import ne touche jamais : l'id stable raccroche la marque au réimport. `PUT /api/entries/:id/annotation` (et `/api/agent/...` avec le jeton complet), `GET /api/entries?relier=1`, `GET /api/agent/a-relier`, compteur `summary.aRelier` (écritures marquées de l'année) ; badge, filtre et bouton dans Écritures, compteur sur « Dépenses par poste ».
 
 ## Déploiement
 Commit sur main puis `~/.claude/bin/ship ~/Git/money` (pipeline Release → stack Dockhand `money`, port 3310). Tests : `npm test`, `npm run typecheck`.

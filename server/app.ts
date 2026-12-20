@@ -1,5 +1,5 @@
 // Serveur HTTP : sécurité, API, fichiers statiques. Pas d'authentification pour l'interface (Pangolin ou réseau local) ;
-// les routes du QG (/api/agent/*) demandent le jeton Bearer MONEY_TOKEN.
+// les routes du QG (/api/agent/*) demandent le jeton Bearer MONEY_TOKEN (ou MONEY_READ_TOKEN, en lecture seule).
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -60,7 +60,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, url: URL, send:
   if (url.pathname.startsWith('/api/')) {
     // le QG : jeton vérifié avant même de lire le corps
     const agent = url.pathname.startsWith('/api/agent/');
-    if (agent) checkAgent(req.headers);
+    if (agent) checkAgent(req.headers, method);
     for (const r of routes) {
       if (r.method !== method) continue;
       const m = r.re.exec(url.pathname);

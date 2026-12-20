@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { DB_FILE } from './config.ts';
 import { accountKind, checkLedger, counterparty, isOpening, sourceOf, type ParsedLedger } from '../shared/ledger.ts';
-import type { Entry, ImportResult } from '../shared/types.ts';
+import type { Annotation, Entry, ImportResult } from '../shared/types.ts';
 
 export const db = new DatabaseSync(DB_FILE);
 db.exec('PRAGMA journal_mode = WAL;');
@@ -19,6 +19,8 @@ const MIGRATIONS = [
      id TEXT PRIMARY KEY, at TEXT NOT NULL, file_name TEXT NOT NULL, sha256 TEXT NOT NULL, data TEXT NOT NULL
    );`,
   `CREATE TABLE bilans (year TEXT PRIMARY KEY, at TEXT NOT NULL, data TEXT NOT NULL);`,
+  // annotations d'Aymeric par id d'écriture : l'import ne touche pas cette table, et l'id stable les raccroche au réimport
+  `CREATE TABLE annotations (entry_id TEXT PRIMARY KEY, to_link INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', at TEXT NOT NULL);`,
 ];
 const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 for (let v = version; v < MIGRATIONS.length; v++) {
@@ -105,3 +107,31 @@ export function getBilan(year?: string): unknown {
   return r ? JSON.parse(r.data) : null;
 }
 export const bilanYears = (): string[] => (db.prepare('SELECT year FROM bilans ORDER BY year DESC').all() as { year: string }[]).map((r) => r.year);
+
+// ── Les annotations : « à relier » (dépense orpheline ou d'origine incomprise) et une note, par écriture ──
+interface AnnotationRow { entry_id: string; to_link: number; note: string; at: string }
+const toAnnotation = (r: AnnotationRow): Annotation => ({ toLink: r.to_link === 1, note: r.note, at: r.at });
+
+export const entryExists = (id: string): boolean => !!db.prepare('SELECT 1 FROM entries WHERE id = ?').get(id);
+/** Une annotation dont l'écriture a disparu d'Indy (supprimée, libellé corrigé) : gardée, mais on peut encore la retirer. */
+export const annotationExists = (id: string): boolean => !!db.prepare('SELECT 1 FROM annotations WHERE entry_id = ?').get(id);
+
+/** Marque ou démarque une écriture ; démarquée et sans note, l'annotation disparaît. */
+export function setAnnotation(id: string, a: { toLink: boolean; note: string }): Annotation | null {
+  if (!a.toLink && !a.note) { db.prepare('DELETE FROM annotations WHERE entry_id = ?').run(id); return null; }
+  const at = new Date().toISOString();
+  db.prepare(`INSERT INTO annotations (entry_id, to_link, note, at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(entry_id) DO UPDATE SET to_link = excluded.to_link, note = excluded.note, at = excluded.at`).run(id, a.toLink ? 1 : 0, a.note, at);
+  return { toLink: a.toLink, note: a.note, at };
+}
+
+export function annotations(): Map<string, Annotation> {
+  return new Map((db.prepare('SELECT * FROM annotations').all() as unknown as AnnotationRow[]).map((r) => [r.entry_id, toAnnotation(r)]));
+}
+
+/** Les écritures avec leur annotation (interface, et liste « à relier » du QG). */
+export function listAnnotatedEntries(f: EntryFilter & { toLink?: boolean } = {}): (Entry & { annotation: Annotation | null })[] {
+  const notes = annotations();
+  const out = listEntries(f).map((e) => ({ ...e, annotation: notes.get(e.id) ?? null }));
+  return f.toLink ? out.filter((e) => e.annotation?.toLink) : out;
+}

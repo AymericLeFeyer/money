@@ -51,7 +51,16 @@ export function Synthese() {
         <Panel title="Recettes par source" accent="#06d6a0" right={<span className="num text-sm text-muted">{eur(t.recettes)}</span>}>
           <Breakdown lines={s.sources} />
         </Panel>
-        <Panel title="Dépenses par poste" accent="#8d99ae" right={<span className="num text-sm text-muted">{eur(t.charges)}</span>}>
+        <Panel title="Dépenses par poste" accent="#8d99ae" right={
+          <span className="flex items-center gap-2">
+            {s.aRelier.count > 0 && (
+              <Link to={`/ecritures?annee=${s.year}&relier=1`} title={`${eur(s.aRelier.amount)} de dépenses à relier`}
+                className="rounded border border-warn/50 bg-warn/10 px-1.5 py-px text-[11px] text-warn hover:underline">
+                {s.aRelier.count} à relier
+              </Link>
+            )}
+            <span className="num text-sm text-muted">{eur(t.charges)}</span>
+          </span>}>
           <Breakdown lines={s.charges} color="#8d99ae" empty="Aucune dépense cette année." />
         </Panel>
         <Panel title="Cotisations URSSAF" accent="#e9c46a" right={<span className="num text-sm text-muted">{eur(t.urssaf)}</span>}>
