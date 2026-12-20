@@ -91,3 +91,17 @@ test('routes du QG : jeton obligatoire', async () => {
   const r = await call('POST', '/api/agent/import', { fileName: 'x.csv', content: LEDGER_2030 }, { authorization: `Bearer ${process.env.MONEY_TOKEN}` }) as ImportResult;
   assert.equal(r.by, 'qg');
 });
+
+test('bilan : l’Analyste l’écrit avec le jeton, l’interface le lit, le dernier remplace le précédent', async () => {
+  const auth = { authorization: `Bearer ${process.env.MONEY_TOKEN}` };
+  const vide = await call('GET', '/api/bilan?year=2031') as { bilan: unknown };
+  assert.equal(vide.bilan, null);
+  const b = { year: '2031', title: 'Bilan 2031', summary: 'Une **bonne** année.', gauge: { label: 'Objectif', current: 1500, target: 2000 },
+    kpis: [{ label: 'Vues', value: '1 M' }], sections: [{ title: 'Plan', tone: 'good', items: ['Faire plus'] }] };
+  await call('PUT', '/api/agent/bilan', b, auth);
+  await call('PUT', '/api/agent/bilan', { ...b, title: 'Bilan 2031 v2' }, auth);
+  const r = await call('GET', '/api/bilan?year=2031') as { years: string[]; bilan: { title: string; sections: { tone: string }[] } };
+  assert.equal(r.bilan.title, 'Bilan 2031 v2');
+  assert.deepEqual(r.years, ['2031']);
+  assert.equal(r.bilan.sections[0]!.tone, 'good');
+});

@@ -25,3 +25,5 @@ export async function readCsv(file: File): Promise<string> {
   const utf8 = new TextDecoder('utf-8').decode(buf);
   return utf8.includes('�') ? new TextDecoder('windows-1252').decode(buf) : utf8;
 }
+export const useBilan = (year: string | null) =>
+  useQuery({ queryKey: ['bilan', year], queryFn: () => api<{ years: string[]; bilan: import('@shared/types').Bilan | null }>(`/api/bilan${year ? `?year=${year}` : ''}`) });

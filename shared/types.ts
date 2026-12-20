@@ -47,3 +47,11 @@ export interface Summary {
   /** comptes du grand livre : sommes en base comparées aux « Totaux du poste » du dernier import */
   checks: Check[];
 }
+
+/** Le bilan de l'année écrit par l'Analyste du QG (PUT /api/agent/bilan). Montants de la jauge en euros. */
+export interface Bilan {
+  year: string; title: string; summary: string; author: string; at: string;
+  gauge?: { label: string; current: number; target: number; hint: string };
+  kpis: { label: string; value: string; hint: string }[];
+  sections: { title: string; tone: 'info' | 'good' | 'warn' | 'bad'; text: string; items: string[] }[];
+}

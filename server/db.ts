@@ -18,6 +18,7 @@ const MIGRATIONS = [
    CREATE TABLE imports (
      id TEXT PRIMARY KEY, at TEXT NOT NULL, file_name TEXT NOT NULL, sha256 TEXT NOT NULL, data TEXT NOT NULL
    );`,
+  `CREATE TABLE bilans (year TEXT PRIMARY KEY, at TEXT NOT NULL, data TEXT NOT NULL);`,
 ];
 const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 for (let v = version; v < MIGRATIONS.length; v++) {
@@ -92,3 +93,15 @@ export function importLedger(p: ParsedLedger, fileName: string, sha256: string, 
   } catch (e) { db.exec('ROLLBACK'); throw e; }
   return result;
 }
+
+// ── Le bilan de l'année, écrit par l'Analyste du QG (contenu libre, jamais dans le dépôt) ──
+export function saveBilan<T extends { year: string }>(b: T): T & { at: string } {
+  const out = { ...b, at: new Date().toISOString() };
+  db.prepare('INSERT INTO bilans (year, at, data) VALUES (?, ?, ?) ON CONFLICT(year) DO UPDATE SET at = excluded.at, data = excluded.data').run(b.year, out.at, JSON.stringify(out));
+  return out;
+}
+export function getBilan(year?: string): unknown {
+  const r = (year ? db.prepare('SELECT data FROM bilans WHERE year = ?').get(year) : db.prepare('SELECT data FROM bilans ORDER BY year DESC LIMIT 1').get()) as { data: string } | undefined;
+  return r ? JSON.parse(r.data) : null;
+}
+export const bilanYears = (): string[] => (db.prepare('SELECT year FROM bilans ORDER BY year DESC').all() as { year: string }[]).map((r) => r.year);

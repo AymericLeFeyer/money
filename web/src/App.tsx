@@ -1,16 +1,18 @@
 // Le cadre de Vibe Design et les pages.
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
-import { LayoutDashboard, ListOrdered, Upload } from 'lucide-react';
+import { LayoutDashboard, ListOrdered, Target, Upload } from 'lucide-react';
 import { AppShell, SidebarSection, StatusRow, type NavItem } from 'vibe-design';
 import { useSummary } from '@/lib/queries';
 import { ageDays, eur } from '@/lib/format';
 import { Synthese } from '@/pages/Synthese';
 import { Ecritures } from '@/pages/Ecritures';
 import { Import } from '@/pages/Import';
+import { Bilan } from '@/pages/Bilan';
 
 const nav: NavItem[] = [
   { to: '/', label: 'Synthèse', icon: LayoutDashboard, end: true },
+  { to: '/bilan', label: 'Bilan', icon: Target },
   { to: '/ecritures', label: 'Écritures', icon: ListOrdered },
   { to: '/import', label: 'Importer', icon: Upload },
 ];
@@ -34,6 +36,7 @@ export function App() {
     <AppShell brand={{ name: 'Money', tagline: 'la compta d’AyLabs', icon: '/icon.svg' }} nav={nav} sidebar={status}>
       <Routes>
         <Route path="/" element={<Synthese />} />
+        <Route path="/bilan" element={<Bilan />} />
         <Route path="/ecritures" element={<Ecritures />} />
         <Route path="/import" element={<Import />} />
         <Route path="*" element={<Synthese />} />

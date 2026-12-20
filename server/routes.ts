@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { route, parse, HttpError } from './http.ts';
-import { importLedger, listEntries, listImports } from './db.ts';
+import { bilanYears, getBilan, importLedger, listEntries, listImports, saveBilan } from './db.ts';
 import { summary } from './summary.ts';
 import { LedgerError, parseLedger } from '../shared/ledger.ts';
 import type { ImportResult } from '../shared/types.ts';
@@ -32,6 +32,22 @@ function doImport(body: unknown, by: ImportResult['by']): ImportResult {
   return importLedger(p, fileName, sha, by);
 }
 
+const LINE = z.string().trim().min(1).max(600);
+export const BILAN = z.object({
+  year: z.string().regex(/^\d{4}$/, 'Année attendue sur 4 chiffres'),
+  title: z.string().trim().min(1).max(140),
+  summary: z.string().trim().max(1200).default(''),
+  author: z.string().trim().max(60).default('L’Analyste'),
+  gauge: z.object({ label: z.string().trim().max(120), current: z.number().min(0), target: z.number().positive(), hint: z.string().trim().max(200).default('') }).optional(),
+  kpis: z.array(z.object({ label: z.string().trim().min(1).max(60), value: z.string().trim().min(1).max(40), hint: z.string().trim().max(160).default('') })).max(12).default([]),
+  sections: z.array(z.object({
+    title: z.string().trim().min(1).max(120),
+    tone: z.enum(['info', 'good', 'warn', 'bad']).default('info'),
+    text: z.string().trim().max(1500).default(''),
+    items: z.array(LINE).max(20).default([]),
+  })).max(12).default([]),
+});
+
 const entriesQuery = (q: URLSearchParams) => {
   const year = parse(YEAR, q.get('year') ?? undefined, 'year');
   return {
@@ -52,3 +68,8 @@ route('POST', '/api/import', ({ body }) => doImport(body, 'interface'));
 route('POST', '/api/agent/import', ({ body }) => doImport(body, 'qg'));
 route('GET', '/api/agent/summary', ({ query }) => summary(parse(YEAR, query.get('year') ?? undefined, 'year')));
 route('GET', '/api/agent/entries', ({ query }) => listEntries(entriesQuery(query)));
+
+// ── le bilan de l'année : l'Analyste l'écrit, l'interface le lit ──
+route('GET', '/api/bilan', ({ query }) => ({ years: bilanYears(), bilan: getBilan(parse(YEAR, query.get('year') ?? undefined, 'year')) }));
+route('GET', '/api/agent/bilan', ({ query }) => ({ years: bilanYears(), bilan: getBilan(parse(YEAR, query.get('year') ?? undefined, 'year')) }));
+route('PUT', '/api/agent/bilan', ({ body }) => saveBilan(parse(BILAN, body)));

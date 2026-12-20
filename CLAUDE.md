@@ -10,7 +10,7 @@ Synthèse de la compta d’AyLabs à partir du **grand livre exporté d’Indy**
 - `server/summary.ts` : la synthèse d’une année + le contrôle (sommes en base contre « Totaux du poste » du dernier import).
 
 ## QG
-Routes `/api/agent/*` (jeton `MONEY_TOKEN`, 24 caractères au moins) : le moteur du QG (Mac) y envoie le dernier export déposé dans `~/Documents/Indy`, le Comptable lit `/api/agent/summary`. Seules ces routes passent Pangolin sans connexion.
+Routes `/api/agent/*` (jeton `MONEY_TOKEN`, 24 caractères au moins) : le moteur du QG (Mac) y envoie le dernier export déposé dans `~/Documents/Indy`, le Comptable lit `/api/agent/summary`. Onglet **Bilan** : l'Analyste écrit le bilan de l'année par `PUT /api/agent/bilan` (schéma `BILAN` de `server/routes.ts` : titre, résumé, jauge en euros, kpis, sections à puces avec ton), table `bilans` (une ligne par année, contenu jamais dans le dépôt), lu par `GET /api/bilan`. Seules ces routes passent Pangolin sans connexion.
 
 ## Déploiement
 Commit sur main puis `~/.claude/bin/ship ~/Git/money` (pipeline Release → stack Dockhand `money`, port 3310). Tests : `npm test`, `npm run typecheck`.
