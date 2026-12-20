@@ -39,7 +39,7 @@ Les données ne vivent que dans la base SQLite du volume `money-data` : **aucun 
 | `POST /api/agent/import` · `GET /api/agent/summary` · `GET /api/agent/entries` | les mêmes pour le QG, jeton `Authorization: Bearer $MONEY_TOKEN` |
 | `GET /api/agent/a-relier?year=` · `PUT /api/agent/entries/:id/annotation` | les écritures « à relier » et leur note ; marquer depuis le QG |
 
-`MONEY_READ_TOKEN` (24 caractères au moins) : jeton de **lecture seule** pour Creator Studio, accepté sur les `GET /api/agent/*`, refusé (403) sur l’import et toute écriture ; il doit différer de `MONEY_TOKEN` (égal, il vaudrait le jeton complet). `GET /api/agent/entries` garde sa forme (sans annotations) : Creator Studio la lit.
+`MONEY_READ_TOKEN` (24 caractères au moins) : jeton de **lecture seule** pour Creator Studio, accepté sur les `GET /api/agent/*`, refusé (403) sur l’import et toute écriture ; il doit différer de `MONEY_TOKEN` (égal, il vaudrait le jeton complet). Creator Studio, lui, n’en a pas besoin : il lit `GET /api/entries?from&to` sans jeton, par l’IP locale de Money (derrière le VPN).
 
 ## Lancer
 

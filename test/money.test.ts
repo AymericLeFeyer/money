@@ -121,6 +121,19 @@ test('jeton de lecture seule : GET du QG oui, import et écritures non', async (
   await assert.rejects(call('GET', '/api/agent/summary', undefined, { authorization: 'Bearer pas-le-bon-jeton-du-tout-non' }), (e: { status: number }) => e.status === 401);
 });
 
+test('Creator Studio : les rentrées par source se lisent sans jeton sur /api/entries', async () => {
+  // le studio appelle Money par l'IP locale, sans en-tête : la route de l'interface lui suffit
+  const r = await fetch(`${base}/api/entries?from=2030-01-01&to=2030-12-31`, { headers: { accept: 'application/json' } });
+  assert.equal(r.status, 200);
+  const entries = await r.json() as AnnotatedEntry[];
+  // forme lue par le studio (MoneyClient) : ces champs ne bougent pas, l'annotation en plus ne le gêne pas
+  for (const k of ['id', 'date', 'label', 'counterparty', 'kind', 'source', 'debit', 'credit', 'opening']) assert.ok(k in entries[0]!, k);
+  const byKey = new Map<string, number>();
+  for (const e of entries) if (e.kind === 'recette' && !e.opening) byKey.set(e.source ?? 'clients', (byKey.get(e.source ?? 'clients') ?? 0) + e.credit - e.debit);
+  // mêmes montants par source que la synthèse
+  assert.deepEqual([...byKey].sort(), [['adsense', 120050], ['clients', 50000], ['domadoo', 16000], ['paypal', 4510]]);
+});
+
 test('à relier : marque et note par écriture, gardées au réimport, comptées sur les dépenses', async () => {
   const all = await call('GET', '/api/entries?year=2030') as AnnotatedEntry[];
   const discord = all.find((e) => e.account === '613600')!;
